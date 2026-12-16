@@ -4,6 +4,7 @@ import { startBlackjack, handleBlackjackButton } from './blackjack.js';
 import { startPoker, handlePokerButton, HANDS } from './videopoker.js';
 import { startMines, startHilo, startCrash, startRace, startScratch, startTower, playPlinko, handleCasinoGameInteraction } from './casinogames.js';
 import { formatMoney } from './shop.js';
+import { rouletteGif, slotsGif, coinGif, tryGif } from './casinogif.js';
 
 // Casino (commandes « . », lib/prefix.js) : on mise l'argent de sa poche. Blackjack et poker (lib/blackjack.js, lib/videopoker.js),
 // roulette, machine à sous et pile ou face ici. Boutons « cas_ » routés par interactionCreate.
@@ -40,10 +41,17 @@ async function playRoulette(interaction, bet, option) {
   const payout = won ? bet * kind.pays : 0;
 
   const head = `🎡 **Roulette** — ${user}\n🪙 Mise : **${formatMoney(bet)}** sur **${label}**`;
-  await interaction.reply({ content: `${head}\n\nLa bille tourne… ${spinLine()}`, allowedMentions: { parse: [] } });
-  await sleep(1300);
-  await interaction.editReply(`${head}\n\nElle ralentit… ${spinLine()}`).catch(() => {});
-  await sleep(1300);
+  // GIF de la roue et de la bille qui tombe sur le numéro (lib/casinogif.js) ; sinon, les emojis.
+  const gif = tryGif(() => rouletteGif(result, (n) => RED.has(n)));
+  if (gif) {
+    await interaction.reply({ content: `${head}\n\nLa bille tourne…`, files: [gif.file], allowedMentions: { parse: [] } });
+    await sleep(gif.ms - 800);
+  } else {
+    await interaction.reply({ content: `${head}\n\nLa bille tourne… ${spinLine()}`, allowedMentions: { parse: [] } });
+    await sleep(1300);
+    await interaction.editReply(`${head}\n\nElle ralentit… ${spinLine()}`).catch(() => {});
+    await sleep(1300);
+  }
   const pocket = settleHold(guild.id, key, payout);
   const tags = result === 0 ? 'zéro' : [RED.has(result) ? 'rouge' : 'noir', result % 2 ? 'impair' : 'pair'].join(', ');
   const embed = new EmbedBuilder()
@@ -87,13 +95,20 @@ async function playSlots(interaction, bet) {
   const payout = three ? bet * a.pays : pair ? Math.floor(bet * SLOT_PAIR) : 0;
 
   const head = `🎰 **Machine à sous** — ${user} · 🪙 Mise : **${formatMoney(bet)}**`;
-  const random = () => [pick(SYMBOLS), pick(SYMBOLS), pick(SYMBOLS)];
-  await interaction.reply({ content: `${head}\n# ${reels(random())}`, allowedMentions: { parse: [] } });
-  await sleep(900);
-  await interaction.editReply(`${head}\n# ${reels([a, pick(SYMBOLS), pick(SYMBOLS)])}`).catch(() => {});
-  await sleep(900);
-  await interaction.editReply(`${head}\n# ${reels([a, b, pick(SYMBOLS)])}`).catch(() => {});
-  await sleep(900);
+  // GIF des rouleaux qui s'arrêtent l'un après l'autre (lib/casinogif.js) ; sinon, les emojis.
+  const gif = tryGif(() => slotsGif(SYMBOLS.map((x) => x.s), result.map((x) => x.s)));
+  if (gif) {
+    await interaction.reply({ content: head, files: [gif.file], allowedMentions: { parse: [] } });
+    await sleep(gif.ms - 800);
+  } else {
+    const random = () => [pick(SYMBOLS), pick(SYMBOLS), pick(SYMBOLS)];
+    await interaction.reply({ content: `${head}\n# ${reels(random())}`, allowedMentions: { parse: [] } });
+    await sleep(900);
+    await interaction.editReply(`${head}\n# ${reels([a, pick(SYMBOLS), pick(SYMBOLS)])}`).catch(() => {});
+    await sleep(900);
+    await interaction.editReply(`${head}\n# ${reels([a, b, pick(SYMBOLS)])}`).catch(() => {});
+    await sleep(900);
+  }
   const pocket = settleHold(guild.id, key, payout);
   const delta = payout - bet;
   const verdict = three
@@ -117,8 +132,10 @@ async function playCoinFlip(interaction, bet, choice) {
   const result = Math.random() < 0.5 ? 'pile' : 'face';
   const won = result === choice;
   const head = `🪙 **Pile ou face** — ${user} · 🪙 **${formatMoney(bet)}** sur **${choice}**`;
-  await interaction.reply({ content: `${head}\n\nLa pièce tourne… 🪙`, allowedMentions: { parse: [] } });
-  await sleep(1500);
+  // GIF de la pièce lancée qui retombe sur le résultat (lib/casinogif.js).
+  const gif = tryGif(() => coinGif(result));
+  await interaction.reply({ content: `${head}\n\nLa pièce tourne… 🪙`, ...(gif ? { files: [gif.file] } : {}), allowedMentions: { parse: [] } });
+  await sleep(gif ? gif.ms - 800 : 1500);
   const pocket = settleHold(guild.id, key, won ? bet * 2 : 0);
   await interaction
     .editReply({

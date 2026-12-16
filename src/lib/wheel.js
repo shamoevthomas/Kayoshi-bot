@@ -1,6 +1,7 @@
 import { getWheelSpin, setWheelSpin, addCoins, getXpBoost, setXpBoost } from './store.js';
 import { grantXp } from './levels.js';
 import { formatMoney } from './shop.js';
+import { wheelGif, tryGif } from './casinogif.js';
 
 // Roue de la fortune (.roue) : un tour toutes les 24 h. Lots tirés au hasard selon leur poids
 // (sur 100) ; ce sont des lots fixes, sans boost de rôle. La roue « tourne » en deux étapes avant le résultat.
@@ -28,6 +29,9 @@ function draw() {
   return PRIZES.at(-1);
 }
 
+// Texte de chaque lot sur la roue du GIF.
+const prizeLabel = (p) => (p.money ? `${formatMoney(p.money)} 💰` : p.xp ? `${p.xp} XP` : p.boost ? `XP ×${p.boost.multiplier}` : 'Rien');
+
 const spinning = (label) =>
   `🎡 **${label}** ${Array.from({ length: 5 }, () => FACES[Math.floor(Math.random() * FACES.length)]).join(' ')}`;
 
@@ -41,10 +45,17 @@ export async function spinWheel(interaction) {
   setWheelSpin(guild.id, user.id, now); // noté tout de suite : un seul tour même en cliquant vite
   const prize = draw();
 
-  await interaction.reply({ content: spinning('La roue tourne…'), allowedMentions: { parse: [] } });
-  await sleep(1200);
-  await interaction.editReply(spinning('Elle ralentit…')).catch(() => {});
-  await sleep(1200);
+  // GIF de la roue qui s'arrête sur le lot (lib/casinogif.js) ; sinon, l'ancienne animation en emojis.
+  const gif = tryGif(() => wheelGif(PRIZES.map(prizeLabel), PRIZES.indexOf(prize)));
+  if (gif) {
+    await interaction.reply({ content: `🎡 ${user} fait tourner la roue…`, files: [gif.file], allowedMentions: { parse: [] } });
+    await sleep(gif.ms - 800);
+  } else {
+    await interaction.reply({ content: spinning('La roue tourne…'), allowedMentions: { parse: [] } });
+    await sleep(1200);
+    await interaction.editReply(spinning('Elle ralentit…')).catch(() => {});
+    await sleep(1200);
+  }
 
   let result;
   if (prize.money) {

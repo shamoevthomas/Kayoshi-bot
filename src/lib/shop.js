@@ -14,6 +14,7 @@ import { getMoney, addMoney, getShopItems, getShopItem, addPurchase, getPurchase
 import { openTicketFor } from './tickets.js';
 import { formatDuration } from './time.js';
 import { ensureExtraLogChannel } from './logger.js';
+import { rolePersoModal, readRolePersoForm, createRolePerso, colorHex } from './customrole.js';
 
 // Couleur par défaut de la boutique, et parseur de couleur hex pour /config → Boutique.
 const DEFAULT_COLOR = 0x2ecc71;
@@ -154,7 +155,16 @@ export function inventoryEmbed(guild, userId, title = '🎒 Ton inventaire') {
 }
 
 // --- Logs des achats : salon « logs-boutique », créé à côté du salon de logs du serveur ---
-const TYPE_LABELS = { personnalise: 'Personnalisé (ticket)', role: 'Rôle permanent', role_temp: 'Rôle temporaire', xp_boost: 'Booster d’XP' };
+const TYPE_LABELS = {
+  personnalise: 'Personnalisé (ticket)',
+  role: 'Rôle permanent',
+  role_temp: 'Rôle temporaire',
+  xp_boost: 'Booster d’XP',
+  role_perso: 'Rôle perso (formulaire)',
+  role_perso_autre: 'Rôle perso pour un autre membre (formulaire)',
+};
+// Objets qui ouvrent le formulaire du rôle perso au lieu d'un ticket (lib/customrole.js).
+const ROLE_PERSO_TYPES = new Set(['role_perso', 'role_perso_autre']);
 
 export const ensureShopLogChannel = (guild) =>
   ensureExtraLogChannel(guild, { name: 'logs-boutique', topic: 'Achats de la boutique (/shop) — Kayoshi.', configKey: 'shopLogChannelId' });
@@ -178,8 +188,8 @@ async function logPurchase(interaction, item, price, balance, effect) {
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
 }
 
-// --- Achat --- Renvoie le message à afficher (ne répond pas lui-même).
-async function buy(interaction, itemId) {
+// --- Achat --- Renvoie le message à afficher (ne répond pas lui-même). form : formulaire du rôle perso.
+async function buy(interaction, itemId, form = null) {
   const guildId = interaction.guild.id;
   const userId = interaction.user.id;
   const item = getShopItem(guildId, itemId);
@@ -190,7 +200,7 @@ async function buy(interaction, itemId) {
     return `❌ Il te faut ${COIN} **${formatMoney(price)}** pour **${item.name}**, tu as **${formatMoney(balance)}**.`;
   }
   // Exécute l'effet de l'objet selon son type (ticket / rôle permanent / rôle temporaire / booster d'XP).
-  const outcome = await fulfill(interaction, item, price);
+  const outcome = await fulfill(interaction, item, price, form);
   if (outcome.error) return `❌ ${outcome.error} Rien n’a été débité.`;
 
   const after = addMoney(guildId, userId, -price);
@@ -204,9 +214,31 @@ async function buy(interaction, itemId) {
 }
 
 // Effet d'un objet acheté. Renvoie { note } en cas de succès, ou { error } (achat annulé).
-async function fulfill(interaction, item, price) {
+async function fulfill(interaction, item, price, form) {
   const { guild, user } = interaction;
   const type = item.type ?? 'personnalise';
+
+  // Rôle perso (pour soi, ou offert à un autre membre) : créé d'après le formulaire (nom, couleur, image).
+  if (ROLE_PERSO_TYPES.has(type)) {
+    if (!form || (type === 'role_perso_autre' && !form.targetId)) return { error: 'Remplis le formulaire du rôle perso (reclique sur Acheter).' };
+    const forOther = type === 'role_perso_autre';
+    const member = forOther
+      ? await guild.members.fetch(form.targetId).catch(() => null)
+      : (interaction.member ?? (await guild.members.fetch(user.id).catch(() => null)));
+    if (!member) return { error: forOther ? 'Ce membre n’est pas sur le serveur.' : 'Membre introuvable.' };
+    const reason = `Rôle perso acheté par ${user.tag}${forOther ? ` pour ${member.user.tag}` : ''} (boutique : ${item.name})`;
+    const result = await createRolePerso(member, form, reason);
+    if (result.error) return { error: result.error };
+    const { role, notes } = result;
+    const color = colorHex(form.color);
+    return {
+      note: [
+        forOther ? `🎁 Le rôle perso ${role} (couleur ${color}) est créé et offert à ${member} !` : `🎨 Ton rôle perso ${role} est créé (couleur ${color}) et il est à toi !`,
+        ...notes,
+      ].join('\n'),
+      log: `🎨 Rôle perso ${role} créé (couleur ${color}${role.icon ? ', avec image' : ''}) et donné à ${forOther ? `${member} (offert)` : 'l’acheteur'}`,
+    };
+  }
 
   // Booster d'XP : s'ajoute au temps restant d'un booster en cours ; le plus fort multiplicateur est gardé.
   if (type === 'xp_boost') {
@@ -267,9 +299,31 @@ export async function handleShopInteraction(interaction) {
   const [action, arg, pageStr, sort] = interaction.customId.split(':');
 
   if (action === 'shop_buy') {
+    // Rôle perso : le formulaire s'ouvre d'abord (nom, couleur, image) ; l'achat se fait à son envoi (shop_role).
+    const item = getShopItem(interaction.guild.id, arg);
+    if (ROLE_PERSO_TYPES.has(item?.type)) {
+      const price = itemPrice(interaction.guild.id, arg, item);
+      if (getMoney(interaction.guild.id, interaction.user.id) < price) {
+        return interaction.reply({ content: `❌ Il te faut ${COIN} **${formatMoney(price)}** pour **${item.name}**.`, ephemeral: true });
+      }
+      return interaction.showModal(
+        rolePersoModal(`shop_role:${arg}:${pageStr}:${sort}`, `🎨 ${item.name}`, { forOther: item.type === 'role_perso_autre' }),
+      );
+    }
     // Achète, rafraîchit la boutique (soldes, boutons), puis confirme à part.
     const note = await buy(interaction, arg);
     await interaction.update(shopPayload(interaction.guild, interaction.user.id, { page: Number(pageStr) || 0, sort })).catch(() => {});
+    return interaction.followUp({ content: note, ephemeral: true }).catch(() => {});
+  }
+
+  // Formulaire du rôle perso envoyé : achat (débité seulement si le rôle a pu être créé et donné).
+  if (action === 'shop_role') {
+    const item = getShopItem(interaction.guild.id, arg);
+    const form = readRolePersoForm(interaction, { forOther: item?.type === 'role_perso_autre' });
+    if (form.error) return interaction.reply({ content: `❌ ${form.error} Rien n’a été débité.`, ephemeral: true });
+    await interaction.deferUpdate();
+    const note = await buy(interaction, arg, form);
+    await interaction.editReply(shopPayload(interaction.guild, interaction.user.id, { page: Number(pageStr) || 0, sort })).catch(() => {});
     return interaction.followUp({ content: note, ephemeral: true }).catch(() => {});
   }
 

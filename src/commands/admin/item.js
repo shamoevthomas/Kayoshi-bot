@@ -10,6 +10,8 @@ const TYPES = [
   { name: 'Rôle permanent', value: 'role' },
   { name: 'Rôle temporaire', value: 'role_temp' },
   { name: 'Booster d’XP', value: 'xp_boost' },
+  { name: 'Rôle perso (formulaire : nom, couleur, image)', value: 'role_perso' },
+  { name: 'Rôle perso pour un autre membre (formulaire)', value: 'role_perso_autre' },
 ];
 const RESET = 'aucune';
 
@@ -90,6 +92,17 @@ async function add(interaction) {
   const type = interaction.options.getString('type', true);
   const description = interaction.options.getString('description')?.trim() || null;
   const base = { name, price, description, type };
+
+  // Rôle perso : à l'achat, un formulaire demande le nom, la couleur et l'image (et le membre, s'il est offert).
+  if (type === 'role_perso' || type === 'role_perso_autre') {
+    const item = addShopItem(interaction.guild.id, base);
+    return interaction.reply({
+      content:
+        `✅ Objet **${item.name}** ajouté (💰 ${formatMoney(price)}) : à l’achat, un formulaire demande ` +
+        `${type === 'role_perso_autre' ? 'le membre qui le reçoit, ' : ''}le nom, la couleur et l’image du rôle, puis le crée.`,
+      ephemeral: true,
+    });
+  }
 
   if (type === 'personnalise') {
     const motifId = interaction.options.getString('motif');

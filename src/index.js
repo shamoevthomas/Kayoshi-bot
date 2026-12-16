@@ -45,7 +45,8 @@ const client = new Client({
   rest: {
     rejectOnRateLimit: (info) =>
       ((info.method === 'POST' && /\/guilds\/\d+\/emojis(?:\?|$)/.test(info.url)) ||
-        (info.method === 'PATCH' && /\/guilds\/\d+\/members\/@me(?:\?|$)/.test(info.url))) &&
+        (info.method === 'PATCH' && /\/guilds\/\d+\/members\/@me(?:\?|$)/.test(info.url)) ||
+        (info.method === 'PATCH' && /\/users\/@me(?:\?|$)/.test(info.url))) &&
       Math.max(info.retryAfter, info.timeToReset) > 30_000,
   },
 });

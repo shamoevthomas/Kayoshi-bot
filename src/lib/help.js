@@ -133,7 +133,7 @@ const CATEGORIES = [
       ['/quetes', '`voir` — quêtes de la semaine et ta progression ; `ajouter` `retirer` (staff) : objectif en messages, minutes de vocal, drops ou dailies, récompense en argent et/ou niveaux'],
       ['/config → Économie', '`drops` (salons, montants, fréquence) · `semaine` (argent du top 1/2/3 messages et vocal, rôle) · `voir` (admin)'],
       ['/money', '`ajouter` `retirer` — donner / retirer de l’argent ou des coins (option `monnaie`) à un membre · `tous` — à tous les membres du serveur (admin)'],
-      ['/item', '`ajouter` `retirer` — objet de la boutique (types : personnalisé (ticket), rôle permanent, rôle temporaire, booster d’XP) · `modifier` — nom, prix ou description (admin)'],
+      ['/item', '`ajouter` `retirer` — objet de la boutique (types : personnalisé (ticket), rôle permanent, rôle temporaire, booster d’XP, rôle perso et rôle perso pour un autre membre (formulaire : nom, couleur en mots ou en hex, image)) · `modifier` — nom, prix ou description (admin)'],
       ['/config → Boutique', 'Titre, description et couleur de la boutique (admin)'],
       ['/history-shop', 'Historique des achats de la boutique, ou ceux d’un membre (admin)'],
     ],
@@ -159,7 +159,7 @@ const CATEGORIES = [
       ['.pay · .trade · .rep', 'Donner des coins · acheter un objet à un membre (il accepte avec un bouton, noté dans les logs) · +1 de réputation à un membre ou une team (1 par jour)'],
       ['.team', '`creer` (🪙 500) `inviter` `quitter` `expulser` `dissoudre` `info` · `deposer` `retirer` (coffre commun) · `acheter soldats|cadenas` · `attaquer <nom>` (piller le coffre d’une autre team, toutes les 2 h ; chaque cadenas bloque une attaque)'],
       ['.activity', 'Lance Poker Night, l’activité casino de Discord, dans ton salon vocal'],
-      ['.bj · .poker · .roulette · .slots · .pf', 'Blackjack et poker (avec images des cartes), roulette, machine à sous, pile ou face — bouton 🔁 Rejouer'],
+      ['.bj · .poker · .roulette · .slots · .pf', 'Blackjack et poker (avec images des cartes), roulette, machine à sous, pile ou face (avec un GIF qui tourne jusqu’au résultat) — bouton 🔁 Rejouer'],
       ['.mines · .hilo · .crash · .course', 'Démineur (encaisse avant la bombe) · carte plus haute ou plus basse · multiplicateur qui monte jusqu’au crash · course de chevaux (×4,75)'],
       ['.gratter · .tour · .plinko', 'Ticket à gratter (trois symboles identiques, jusqu’à ×100) · monter une tour de 8 étages sans tomber dans un piège (facile, moyen, difficile ; encaisse quand tu veux) · bille qui tombe dans une case (risque faible, moyen ou élevé, jusqu’à ×29)'],
       ['.bourse', 'Actions fictives dont le cours change chaque heure : `acheter` avec ta poche, `vendre` quand ça a monté (2 % de frais) — à l’abri des vols'],
@@ -181,13 +181,14 @@ const CATEGORIES = [
       ['/pokemon', '`activer` (salon, génération) — salon « Quel est ce Pokémon ? » sans fin : le premier qui écrit le nom gagne un point, le Pokémon est dévoilé avec sa description du Pokédex · ❓ indice ⏭️ passer 👑 classement 📕 Pokédex ✨ brillants (1 chance sur 64) · `desactiver`'],
       ['+pendu · +devine · +emoji · +pokemon · +flag', 'Jeux dans le salon, lancés par n’importe qui : pendu (6 vies) · nombre mystère de 1 à 1 000 · jeu ou animé en emojis · silhouette d’un Pokémon (`+pokemon 1` à `9` : une génération) · pays d’un drapeau — indice en cours de partie, coins pour le gagnant (5 victoires récompensées par jour)'],
       ['+undercover', 'Jeu de l’imposteur (3 à 12 joueurs) : un mot secret chacun en MP, celui des undercovers est proche ; décrivez-le sans le dire (les joueurs n’écrivent qu’à leur tour), puis votez pour éliminer un suspect — coins pour l’équipe gagnante'],
-      ['+lp', 'Loup-garou (5 à 16 joueurs, rôles en MP) : loups, voyante, sorcière, chasseur, Cupidon (deux amoureux qui meurent ensemble) et villageois ; la nuit, les joueurs ne peuvent plus écrire (les loups se parlent dans leur fil privé), les morts jamais et tout le monde clique sur 🌙 Agir, le jour on débat puis on vote — coins pour l’équipe gagnante'],
+      ['+lg', 'Loup-garou (5 à 16 joueurs, rôles en MP) : loups, voyante, sorcière, chasseur, Cupidon (deux amoureux qui meurent ensemble) et villageois ; la nuit, les joueurs ne peuvent plus écrire (les loups se parlent dans leur fil privé), les morts jamais et tout le monde clique sur 🌙 Agir, le jour on débat puis on vote — coins pour l’équipe gagnante'],
       ['+jeux top · +duel top', 'Classements : victoires aux jeux du chat (`+jeux top`, ou `+jeux top <jeu>` : pendu, devine, emoji, pokemon, flag, undercover, loupgarou) et duels gagnés entre membres (`+duel top`)'],
       ['/tu-preferes', 'Dilemme « Tu préfères… » pour une durée (ex : `15m`) : options A/B au hasard ou choisies, vote, pourcentages à la fin'],
       ['/guessflag', '`activer` `desactiver` — jeu « Devine le drapeau » dans un salon (indices, passer, classement ; mauvaises réponses marquées ❌ puis supprimées après 2 s, toutes notées dans #logs-drapeau)'],
       ['/quiz', '`activer` `desactiver` `question` — quiz dans un salon (culture générale, jeux vidéo et animés, 30 min pour répondre) : chaque bonne réponse gagne de l’argent et 🪙 500 coins (classement dans `/top`) · `qui-a-dit` — à qui est ce vieux message ? · `question-du-jour` — une question ouverte chaque jour, avec un fil pour les réponses'],
       ['/lovecalc · ^^lc ^^hc ^^fc', 'Pourcentage d’amour, de haine ou d’amitié : `/lovecalc type membre membre2 prenom` (vide = un membre au hasard), ou `^^lc` (amour), `^^hc` (haine), `^^fc` (amitié) suivi de `random`, `@membre` ou `@membre1 @membre2`'],
       ['@Kayoshi (en réponse)', 'Réponds à un message en mentionnant le bot : citation en image (boutons : thème clair, couleur, gras, serif, supprimer)'],
+      ['Applications → Quote', 'Appui long (ou clic droit) sur un message → Applications → Quote : la même citation en image, aussi en MP avec le bot installé sur ton compte'],
       ['kayo hug · pat · bonk…', '59 actions avec un GIF d’anime : `kayo <action> @membre` (câlin, caresse, bisou, gifle, bonk, danse…) — `kayo actions` pour la liste (`hana` marche aussi)'],
       ['/gif', 'Transformer une image (fichier ou lien) en GIF, pour l’ajouter à tes GIF favoris'],
       ['kayo pp · kayo banner', 'Photo de profil ou bannière d’un membre (ou la tienne) ; `server` pour celles du serveur (`hana` marche aussi)'],
@@ -224,7 +225,7 @@ const CATEGORIES = [
       ['@Kayoshi cmd', 'DM de masse (aussi `kayoshi cmd`), réservé au **propriétaire du serveur** et aux membres qu’il autorise (`@Kayoshi cmd @membre` · `retirer @membre` · `autorisés`, aussi par 50.nn et l0un4tik sur les serveurs de laysox_off) — sur Hanami, aussi le rôle Crown. Panneau : token du bot qui envoie (**obligatoire au-delà de 5 membres** : jusqu’à 5, Kayoshi envoie lui-même), message et/ou embed, cible (un rôle, des IDs, ou les membres en ligne / absents / ne pas déranger / hors ligne), IDs à ignorer — un DM toutes les 1,5 à 2 s, MP fermés ignorés, bouton ⏹️ et récapitulatif'],
       ['/say', 'Faire parler le bot (les membres mentionnés sont notifiés)'],
       ['/save', '`emplacement` (save1 à save5, avec aperçu) · `action` : enregistrer un message ou envoyer celui enregistré'],
-      ['/profilbot', '`modifier` `reinitialiser` — photo, bannière et bio du bot sur ce serveur uniquement ; chaque changement est noté dans #logs-profil (qui et quoi)'],
+      ['/profilbot', '`modifier` `reinitialiser` — photo, bannière et bio du bot sur ce serveur uniquement ; `partout` (photo, bannière, pseudo et bio sur tous les serveurs) et `statut` (texte, type d’activité, pastille), réservés à laysox_off, 50.nn et l0un4tik ; chaque changement est noté dans #logs-profil (qui et quoi)'],
     ],
   },
   {
@@ -284,10 +285,11 @@ const CATEGORIES = [
 // Les 15 dernières commandes ajoutées, la plus récente en premier (page d'accueil).
 // À mettre à jour à chaque nouvelle commande : l'ajouter en tête et retirer la dernière.
 const RECENT = [
+  ['Applications → Quote', 'citation en image d’un message, même en MP'],
   ['+cmd on', 'toutes les commandes slash sur ce serveur seulement'],
   ['/recreate · +recreate', 'recréer un salon (ancien /reset)'],
   ['+close · +reopen · +delete', 'fermer, rouvrir ou supprimer un ticket'],
-  ['+lp', 'loup-garou à plusieurs'],
+  ['+lg', 'loup-garou à plusieurs'],
   ['/pay', 'donner de l’argent à un membre'],
   ['kayo pat · bonk…', '59 actions avec un GIF d’anime'],
   ['+undercover', 'jeu de l’imposteur à plusieurs'],
@@ -298,22 +300,21 @@ const RECENT = [
   ['@Kayoshi part', 'recopier une pub dans le salon partenariat'],
   ['+jeux top', 'classement des jeux du chat'],
   ['+duel top', 'classement des duels entre membres'],
-  ['/lovecalc', 'amour, haine ou amitié entre deux personnes'],
 ];
 
 // Les 10 dernières commandes modifiées, la plus récente en premier (page d'accueil).
 // À mettre à jour à chaque changement d'une commande existante : l'ajouter (ou la remonter) en tête.
 const RECENT_CHANGES = [
+  ['/shop', 'rôle perso : un formulaire (nom, couleur, image) crée le rôle, aussi pour un autre membre'],
+  ['.roue · .roulette · .slots · .pf', 'un GIF tourne jusqu’au résultat'],
+  ['/profilbot', '`partout` et `statut` : profil et statut du bot sur tous les serveurs (gérants du bot)'],
   ['/config → Anti-liens', 'webhooks et applications externes filtrés ; rôles bloqués supprimés : tout le monde filtré'],
   ['@Kayoshi cmd', 'sans token jusqu’à 5 membres, cible « hors ligne », 50.nn et l0un4tik donnent ou retirent l’accès'],
   ['+vc', 'nouvel embed : membres, en ligne, vocal, stream, actifs et mute'],
   ['+hide · +lock · +lockdown', 'agissent sur @everyone (plus sur le rôle Membre)'],
   ['/config → Anti-nuke', 'raid à plusieurs comptes : tous sanctionnés et lockdown ; rôles avec permissions de staff supprimés ou corrigés'],
-  ['+lp', 'Cupidon, fil privé des loups, joueurs muets la nuit et morts muets'],
+  ['+lg', 'remplace +lp ; Cupidon, fil privé des loups, joueurs muets la nuit et morts muets'],
   ['+undercover', 'les joueurs n’écrivent qu’à leur tour'],
-  ['/divorce', 'option `tous` : divorcer de tous ses conjoints'],
-  ['/config → Salons de stats', 'emoji de chaque salon au choix'],
-  ['+snipe', '`+snipe 2` : l’avant-dernier message supprimé (jusqu’à 5)'],
 ];
 
 const HOME = 'home';

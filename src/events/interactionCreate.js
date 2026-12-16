@@ -92,7 +92,8 @@ export default {
       return;
     }
 
-    if (!interaction.isChatInputCommand()) return;
+    // Commandes slash, et clic droit sur un message → Applications (Quote).
+    if (!interaction.isChatInputCommand() && !interaction.isMessageContextMenuCommand()) return;
     const command = interaction.client.commands.get(interaction.commandName);
     if (!command) return;
     try {

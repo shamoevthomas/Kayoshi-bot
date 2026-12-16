@@ -86,7 +86,7 @@ export default {
     if (await handlePrefixCommand(message).catch((err) => (console.error('[casino .]', err), true))) return;
     // Undercover (+undercover) : lancement et description du joueur dont c'est le tour, sans XP ni argent.
     if (await handleUndercoverMessage(message).catch((err) => (console.error('[undercover]', err), false))) return;
-    // Loup-garou (+lp) : lancement de la salle d'attente.
+    // Loup-garou (+lg) : lancement de la salle d'attente.
     if (await handleWerewolfMessage(message).catch((err) => (console.error('[loup-garou]', err), false))) return;
     // Jeux du chat (+pendu, +devine, +emoji) : lancement et essais, sans XP ni argent pour le message.
     if (await handleChatGames(message).catch((err) => (console.error('[jeux]', err), false))) return;

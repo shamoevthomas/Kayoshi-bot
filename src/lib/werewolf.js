@@ -5,7 +5,7 @@ import { undercoverRunning } from './undercover.js';
 import { formatMoney } from './shop.js';
 import { mutePlayers, unmutePlayers, unmuteAll } from './gamemute.js';
 
-// Loup-garou (« +lp ») : de 5 à 16 joueurs, rôles envoyés en MP (et « 🔍 Mon rôle » pour les MP fermés).
+// Loup-garou (« +lg ») : de 5 à 16 joueurs, rôles envoyés en MP (et « 🔍 Mon rôle » pour les MP fermés).
 // Nuit : tout le monde clique sur « 🌙 Agir » (personne ne se trahit) ; les loups choisissent une victime, la voyante
 // découvre un rôle, les autres dorment. Puis la sorcière se réveille (potion de vie pour la victime, potion de mort,
 // une fois chacune). Jour : les morts sont annoncés avec leur rôle, débat, vote pour éliminer un suspect (égalité :
@@ -493,18 +493,18 @@ async function finish(game, team) {
           .setDescription(
             `${roles}` + (paid.length ? `\n\n🪙 **+${formatMoney(chatGameReward('loupgarou'))}** coins pour ${paid.map((p) => `<@${p.id}>`).join(', ')}` : ''),
           )
-          .setFooter({ text: 'Rejoue avec +lp · classement : +jeux top loupgarou' }),
+          .setFooter({ text: 'Rejoue avec +lg · classement : +jeux top loupgarou' }),
       ],
       ...quiet,
     })
     .catch(() => {});
 }
 
-// --- Messages : « +lp » ---
+// --- Messages : « +lg » ---
 
 export async function handleWerewolfMessage(message) {
   if (!message.guild || message.author.bot) return false;
-  if (!/^\+(lp|loupgarou|loup-garou)$/i.test(message.content.trim())) return false;
+  if (!/^\+(lg|loupgarou|loup-garou)$/i.test(message.content.trim())) return false;
   await openLobby(message);
   return true;
 }
@@ -515,7 +515,7 @@ export async function handleWerewolfInteraction(interaction) {
   const game = games.get(interaction.channelId);
   const action = interaction.customId.slice('lg:'.length);
   const ephemeral = (content, extra = {}) => interaction.reply({ content, ephemeral: true, ...extra });
-  if (!game) return ephemeral('⌛ Cette partie est terminée. Lance-en une avec `+lp`.');
+  if (!game) return ephemeral('⌛ Cette partie est terminée. Lance-en une avec `+lg`.');
   const me = player(game, interaction.user.id);
 
   if (action === 'role') {

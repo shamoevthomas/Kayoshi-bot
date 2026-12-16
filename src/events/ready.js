@@ -1,4 +1,5 @@
-import { Events, ActivityType } from 'discord.js';
+import { Events } from 'discord.js';
+import { applyBotPresence } from '../lib/botpresence.js';
 import { ensureTracking, getDueTempBans, removeTempBan, getShopItems } from '../lib/store.js';
 import { reconcileVerification, maybeRemindUnverified } from '../lib/verification.js';
 import { reconcileTempVoice } from '../lib/tempvoice.js';
@@ -60,8 +61,8 @@ export default {
     announceReturn(client).catch((err) => console.error('[retour en ligne]', err));
     // Met en cache les invitations de chaque serveur (pour le suivi des invitations).
     await cacheAllInvites(client).catch((err) => console.error(err));
-    // Statut du bot.
-    client.user.setActivity('.gg/hanamifr', { type: ActivityType.Custom });
+    // Statut du bot (/profilbot statut, sinon « .gg/hanamifr »).
+    applyBotPresence(client);
     // Casino et duels : les parties en cours sont perdues au redémarrage, les mises en jeu sont rendues.
     refundHolds(client);
     // Salons de statistiques (/config → Salons de stats) : noms mis à jour toutes les 10 min (limite de Discord).

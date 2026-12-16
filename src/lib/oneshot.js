@@ -1,5 +1,5 @@
 import { EmbedBuilder } from 'discord.js';
-import { getGuildConfig, setGuildConfig, getRoleBoosts, setRoleBoosts } from './store.js';
+import { getGuildConfig, setGuildConfig, getRoleBoosts, setRoleBoosts, getShopItems, updateShopItem } from './store.js';
 import { sendLog, Colors } from './logger.js';
 
 // Réglages (et actions) demandés en dehors du bot (sans passer par une commande), appliqués UNE fois au démarrage par
@@ -23,7 +23,7 @@ const ONE_SHOTS = [
     // Seulement s'il y a exactement un bot qui s'appelle BMO ; le résultat est noté dans les logs.
     id: 'kick-bmo',
     guildId: HANAMI,
-    run: async (guildId, guild) => {
+    run: async (_guildId, guild) => {
       const found = await guild.members.search({ query: 'BMO', limit: 20 });
       const bots = [...found.values()].filter((m) => m.user.bot && [m.user.username, m.displayName].some((name) => name.toLowerCase() === 'bmo'));
       let result;
@@ -37,6 +37,27 @@ const ONE_SHOTS = [
       }
       console.log(`[réglage unique] kick-bmo : ${result}`);
       await sendLog(guild, new EmbedBuilder().setColor(Colors.leave).setAuthor({ name: '🤖 Bot BMO' }).setDescription(result).setTimestamp());
+    },
+  },
+  {
+    // 2026-12-16 : les objets « rôle perso » de la boutique (qui ouvraient un ticket) ouvrent maintenant le formulaire
+    // du rôle perso ; celui « pour un autre membre » demande aussi à qui le donner (lib/customrole.js).
+    id: 'shop-role-perso-form',
+    guildId: HANAMI,
+    run: async (guildId, guild) => {
+      const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      const changed = [];
+      for (const [id, item] of Object.entries(getShopItems(guildId))) {
+        if ((item.type ?? 'personnalise') !== 'personnalise' || !/role\s*perso/.test(plain(item.name))) continue;
+        const type = /autre/.test(plain(item.name)) ? 'role_perso_autre' : 'role_perso';
+        updateShopItem(guildId, id, { type });
+        changed.push(`• **${item.name}** → ${type === 'role_perso_autre' ? 'rôle perso pour un autre membre' : 'rôle perso'} (formulaire)`);
+      }
+      const result = changed.length
+        ? `Ces objets ouvrent maintenant le formulaire du rôle perso au lieu d’un ticket :\n${changed.join('\n')}`
+        : 'Aucun objet « rôle perso » trouvé : crée-le avec `/item ajouter`, type « Rôle perso ».';
+      console.log(`[réglage unique] shop-role-perso-form : ${changed.length} objet(s)`);
+      await sendLog(guild, new EmbedBuilder().setColor(Colors.role).setAuthor({ name: '🛒 Boutique : rôles perso' }).setDescription(result).setTimestamp());
     },
   },
 ];

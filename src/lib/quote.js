@@ -26,9 +26,16 @@ const flagString = (s) => `${s.light ? 'l' : ''}${s.color ? 'c' : ''}${s.bold ? 
 // Police du texte cité : normale, gras, ou serif (toujours en gras).
 const textFont = (size, state) => font(size, { bold: state.bold || state.serif, serif: state.serif });
 
-// Texte cité : mentions remplacées par les noms, emojis personnalisés par :nom:.
-function quoteText(message) {
-  return message.cleanContent.replace(/<a?:(\w+):\d+>/g, ':$1:').trim();
+// Texte cité : mentions remplacées par les noms, emojis personnalisés par :nom:. Hors des serveurs du bot (menu
+// Applications → Quote en MP…), le salon est inconnu : les mentions de membres sont lues dans le message lui-même.
+export function quoteText(message) {
+  const text =
+    message.cleanContent ??
+    message.content.replace(/<@!?(\d+)>/g, (match, id) => {
+      const user = message.mentions.users.get(id);
+      return user ? `@${user.globalName ?? user.username}` : match;
+    });
+  return text.replace(/<a?:(\w+):\d+>/g, ':$1:').trim();
 }
 
 // Coupe le texte en lignes de largeur maximale (un mot trop long est coupé lui aussi).
@@ -130,7 +137,7 @@ export async function renderQuote(message, state) {
   return new AttachmentBuilder(await canvas.encode('png'), { name: 'citation.png' });
 }
 
-function quoteButtons(state, messageId, requesterId) {
+export function quoteButtons(state, messageId, requesterId) {
   const id = (action) => `qt_${action}:${flagString(state)}:${messageId}:${requesterId}`;
   // Option active = bouton bleu.
   const style = (on) => (on ? ButtonStyle.Primary : ButtonStyle.Secondary);
@@ -189,7 +196,9 @@ export async function handleQuoteCommand(message) {
 export async function handleQuoteInteraction(interaction) {
   const [head, flags, messageId, requesterId] = interaction.customId.split(':');
   const action = head.slice('qt_'.length);
-  const original = await interaction.channel.messages.fetch(messageId).catch(() => null);
+  // En MP avec le bot, le salon n'est pas forcément en cache.
+  const channel = interaction.channel ?? (await interaction.client.channels.fetch(interaction.channelId).catch(() => null));
+  const original = await channel?.messages.fetch(messageId).catch(() => null);
   const allowed =
     interaction.user.id === requesterId ||
     interaction.user.id === original?.author.id ||
@@ -199,7 +208,8 @@ export async function handleQuoteInteraction(interaction) {
   }
   if (action === 'del') {
     await interaction.deferUpdate().catch(() => {});
-    return interaction.message.delete().catch(() => {});
+    // Réponse au menu Applications → Quote : supprimée par l'interaction (le bot ne peut pas toujours lire le salon).
+    return interaction.deleteReply().catch(() => interaction.message.delete().catch(() => {}));
   }
   if (!original) return interaction.reply({ content: '❌ Le message cité n’existe plus.', ephemeral: true });
 
