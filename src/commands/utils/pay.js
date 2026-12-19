@@ -14,14 +14,14 @@ const CURRENCY = {
 export default {
   data: new SlashCommandBuilder()
     .setName('pay')
-    .setDescription('Donner de l’argent 💰 (ou des coins 🪙) à un membre.')
+    .setDescription('Donner de l’argent 💰 (ou des ximicoins 🪙) à un membre.')
     .setDMPermission(false)
     .addUserOption((o) => o.setName('membre').setDescription('Le membre qui reçoit').setRequired(true))
     .addStringOption((o) => o.setName('montant').setDescription('Ex : 500, 2k, moitié, tout').setRequired(true).setMaxLength(20))
     .addStringOption((o) =>
       o
         .setName('monnaie')
-        .setDescription('Argent 💰 (par défaut) ou coins 🪙 du casino')
+        .setDescription('Argent 💰 (par défaut) ou ximicoins 🪙 du casino')
         .addChoices({ name: '💰 Argent', value: 'argent' }, { name: '🪙 Coins', value: 'coins' }),
     ),
 

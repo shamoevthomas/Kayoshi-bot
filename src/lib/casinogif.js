@@ -9,13 +9,13 @@ const { GIFEncoder, quantize, applyPalette } = gifenc;
 // s'arrêtent sur le résultat déjà tiré. Joués une seule fois : la dernière image (le résultat) reste affichée.
 // Chaque fonction renvoie { file, ms } (ms : durée de l'animation, pour afficher le résultat juste après).
 const DELAY = 50; // ms par image
-const easeOut = (t) => 1 - (1 - t) ** 3;
+export const easeOut = (t) => 1 - (1 - t) ** 3;
 // Emojis en couleur : la police d'emojis d'abord (sinon ⭐, 7️⃣, 💰… sortent en noir et blanc de la police de symboles).
-const emojiFont = (size) => `${size}px "Kayoshi Emoji", "Kayoshi Sans"`;
+export const emojiFont = (size) => `${size}px "Kayoshi Emoji", "Kayoshi Sans"`;
 const EMOJI_END = /^(.*?)\s*(\p{Extended_Pictographic}️?)$/u;
 
 // Images → GIF (une palette commune, tirée de quelques images, pour aller vite).
-function encode(frames, width, height, name) {
+export function encode(frames, width, height, name) {
   const sample = [frames[0], frames[Math.floor(frames.length / 2)], frames.at(-1)].map((f) => f.data);
   const combined = new Uint8ClampedArray(sample.reduce((n, d) => n + d.length, 0));
   let offset = 0;
@@ -33,7 +33,7 @@ function encode(frames, width, height, name) {
   return { file: new AttachmentBuilder(Buffer.from(gif.bytes()), { name }), ms };
 }
 
-const snapshot = (ctx, w, h, delay) => ({ data: ctx.getImageData(0, 0, w, h).data, delay });
+export const snapshot = (ctx, w, h, delay) => ({ data: ctx.getImageData(0, 0, w, h).data, delay });
 
 // Fabrique un GIF sans jamais faire échouer le jeu : null si le dessin plante (le jeu garde alors ses emojis).
 export function tryGif(make) {
@@ -314,4 +314,156 @@ export function coinGif(result) {
     frames.push(snapshot(ctx, S, S, f === count ? 1000 : DELAY));
   }
   return encode(frames, S, S, 'pile-ou-face.gif');
+}
+
+// --- Plinko : la bille rebondit de clou en clou (path : 0 = gauche, 1 = droite) et tombe dans sa case. ---
+export function plinkoGif(path, slots) {
+  const rows = path.length;
+  const W = 480;
+  const dx = 46;
+  const dy = 36;
+  const top = 34;
+  const slotY = top + rows * dy + 6;
+  const H = slotY + 56;
+  const cx = W / 2;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  const ball = (r, k) => ({ x: cx + (k - r / 2) * dx, y: top + r * dy });
+  const final = path.reduce((n, s) => n + s, 0);
+  // Couleur d'une case : rouge pour les gros multiplicateurs, bleu pour les petits.
+  const best = Math.max(...slots);
+  const slotColor = (m) => (m >= best * 0.5 ? '#e74c3c' : m >= 2 ? '#e67e22' : m >= 1 ? '#f1c40f' : '#3498db');
+  const label = (m) => `×${m.toLocaleString('fr-FR')}`;
+
+  const draw = (bx, by, landed) => {
+    ctx.fillStyle = '#14112b';
+    ctx.fillRect(0, 0, W, H);
+    // Clous : un sous chaque position de bille.
+    ctx.fillStyle = '#d6d6f5';
+    for (let r = 0; r < rows; r++) {
+      for (let k = 0; k <= r; k++) {
+        const p = ball(r, k);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + dy / 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Cases du bas.
+    slots.forEach((m, k) => {
+      const x = ball(rows, k).x;
+      const hit = landed && k === final;
+      ctx.beginPath();
+      ctx.roundRect(x - dx / 2 + 3, slotY, dx - 6, 40, 8);
+      ctx.fillStyle = slotColor(m);
+      ctx.globalAlpha = hit ? 1 : 0.75;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (hit) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = font(label(m).length > 4 ? 12 : 14, { bold: true });
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label(m), x, slotY + 20);
+    });
+    // Bille.
+    ctx.beginPath();
+    ctx.arc(bx, by, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff4d6d';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  };
+
+  const frames = [];
+  const STEPS = 6;
+  let k = 0;
+  for (let r = 0; r < rows; r++) {
+    const from = ball(r, k);
+    const to = ball(r + 1, k + path[r]);
+    for (let s = 1; s <= STEPS; s++) {
+      const t = s / STEPS;
+      // Petit saut au-dessus du clou, puis la chute vers la rangée suivante.
+      draw(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(Math.PI * t) * 10, false);
+      frames.push(snapshot(ctx, W, H, 40));
+    }
+    k += path[r];
+  }
+  const end = ball(rows, final);
+  for (let s = 1; s <= 4; s++) {
+    draw(end.x, end.y + ((slotY + 20 - end.y) * s) / 4, s === 4);
+    frames.push(snapshot(ctx, W, H, s === 4 ? 1000 : 40));
+  }
+  return encode(frames, W, H, 'plinko.gif');
+}
+
+// --- Course de chevaux : steps = positions de chaque cheval à chaque étape (finish = ligne d'arrivée), winner gagne,
+// pick = le cheval misé (surligné). ---
+export function raceGif(names, steps, finish, winner, pick) {
+  const W = 640;
+  const lane = 52;
+  const top = 18;
+  const H = top + names.length * lane + 14;
+  const startX = 150;
+  const endX = W - 60;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  const xOf = (p) => startX + (Math.min(p, finish) / finish) * (endX - startX);
+
+  const draw = (pos, done) => {
+    ctx.fillStyle = '#1d5c2e';
+    ctx.fillRect(0, 0, W, H);
+    names.forEach((name, i) => {
+      const y = top + i * lane;
+      ctx.fillStyle = i % 2 ? '#c2885a' : '#b97c4d';
+      ctx.fillRect(startX - 30, y, W - startX + 10, lane - 6);
+      if (i === pick) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.fillRect(0, y, W, lane - 6);
+      }
+      ctx.fillStyle = done && i === winner ? '#f5c542' : '#ffffff';
+      ctx.font = font(17, { bold: i === pick || (done && i === winner) });
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${i + 1}. ${name}`, 12, y + (lane - 6) / 2, startX - 50);
+      // Cheval retourné : l'emoji regarde vers la gauche, la course va vers la droite.
+      ctx.save();
+      ctx.translate(xOf(pos[i]) + 18, y + (lane - 6) / 2 + 2);
+      ctx.scale(-1, 1);
+      ctx.font = emojiFont(34);
+      ctx.textAlign = 'left';
+      ctx.fillText('🏇', 0, 0);
+      ctx.restore();
+      if (done && i === winner) {
+        ctx.font = emojiFont(26);
+        ctx.textAlign = 'left';
+        ctx.fillText('🏆', endX + 22, y + (lane - 6) / 2);
+      }
+    });
+    // Ligne d'arrivée en damier.
+    for (let y = top; y < H - 14; y += 10) {
+      for (let c = 0; c < 2; c++) {
+        ctx.fillStyle = (Math.floor((y - top) / 10) + c) % 2 ? '#111111' : '#ffffff';
+        ctx.fillRect(endX + 6 + c * 6, y, 6, 10);
+      }
+    }
+  };
+
+  const frames = [];
+  const SUB = 4;
+  let prev = names.map(() => 0);
+  for (const step of steps) {
+    for (let s = 1; s <= SUB; s++) {
+      draw(prev.map((p, i) => p + ((step[i] - p) * s) / SUB), false);
+      frames.push(snapshot(ctx, W, H, 50));
+    }
+    prev = step;
+  }
+  draw(prev, true);
+  frames.push(snapshot(ctx, W, H, 1000));
+  return encode(frames, W, H, 'course.gif');
 }

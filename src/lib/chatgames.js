@@ -71,8 +71,8 @@ export const chatGameRunning = (channelId) => games.has(channelId);
 
 // Texte du gain du gagnant d'une partie.
 function reward(game, userId) {
-  if (!awardChatGameWin(game.guildId, userId, game.kind)) return `-# Limite de ${DAILY_WINS} victoires récompensées par jour atteinte : pas de coins cette fois.`;
-  return `🪙 **+${formatMoney(REWARDS[game.kind])}** coins`;
+  if (!awardChatGameWin(game.guildId, userId, game.kind)) return `-# Limite de ${DAILY_WINS} victoires récompensées par jour atteinte : pas de ximicoins cette fois.`;
+  return `🪙 **+${formatMoney(REWARDS[game.kind])}** ximicoins`;
 }
 
 function end(game) {

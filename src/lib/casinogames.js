@@ -3,6 +3,7 @@ import { getCoins, addCoins, getHeist, patchHeist } from './store.js';
 import { holdBet, settleHold, againRow, newGameId } from './bets.js';
 import { formatMoney } from './shop.js';
 import { boostedMoney } from './levels.js';
+import { plinkoGif, raceGif, tryGif } from './casinogif.js';
 
 // Jeux du casino (commandes « . ») : .mines, .hilo, .crash, .course, .gratter, .tour, .plinko et .braquage. Les mises
 // sont prises dans la poche (coins) et gardées « en jeu » jusqu'à la fin (lib/bets.js). La banque garde un petit
@@ -298,13 +299,24 @@ export async function startRace(interaction, bet, horse) {
       return `${i + 1}. ${'▬'.repeat(at)}🏇${'·'.repeat(LANE - at)}🏁 ${done && i === winner ? `**${h} 🏆**` : h}${i === horse ? ' ⬅️' : ''}`;
     }).join('\n');
   const head = `🪙 Mise : **${formatMoney(bet)}** sur **${horse + 1}. ${HORSES[horse]}** (gain ×${RACE_PAYS.toLocaleString('fr-FR')})`;
-  const embed = (p, text, color = 0xe67e22) => new EmbedBuilder().setColor(color).setTitle('🏇 Course de chevaux').setDescription(`${head}\n\n${lanes(p, Boolean(text))}${text ? `\n\n${text}` : ''}`);
-  await interaction.reply({ embeds: [embed(HORSES.map(() => 0))], allowedMentions: { parse: [] } });
-  for (const step of [0.25, 0.5, 0.75]) {
+  // GIF de la course (lib/casinogif.js) : les pistes en emojis ne restent que s'il n'a pas pu être fait.
+  const gif = tryGif(() => raceGif(HORSES, frames, FINISH, winner, horse));
+  const embed = (p, text, color = 0xe67e22) =>
+    new EmbedBuilder()
+      .setColor(color)
+      .setTitle('🏇 Course de chevaux')
+      .setDescription(`${head}${gif ? '' : `\n\n${lanes(p, Boolean(text))}`}${text ? `\n\n${text}` : ''}`);
+  if (gif) {
+    await interaction.reply({ embeds: [embed(HORSES.map(() => 0), '🏁 C’est parti !')], files: [gif.file], allowedMentions: { parse: [] } });
+    await sleep(gif.ms - 800);
+  } else {
+    await interaction.reply({ embeds: [embed(HORSES.map(() => 0))], allowedMentions: { parse: [] } });
+    for (const step of [0.25, 0.5, 0.75]) {
+      await sleep(1300);
+      await interaction.editReply({ embeds: [embed(frames[Math.floor(frames.length * step)])] }).catch(() => {});
+    }
     await sleep(1300);
-    await interaction.editReply({ embeds: [embed(frames[Math.floor(frames.length * step)])] }).catch(() => {});
   }
-  await sleep(1300);
   const won = winner === horse;
   const pocket = settleHold(guild.id, key, won ? payout(bet, RACE_PAYS) : 0);
   const text = won
@@ -548,17 +560,24 @@ export async function playPlinko(interaction, bet, riskKey = 'moyen') {
   const win = payout(bet, slots[slot]);
   const head = `🪙 Mise : **${formatMoney(bet)}** · risque **${risk.label}**`;
   const slotLine = (final) => slots.map((m, j) => (final && j === slot ? `**[${slotText(m)}]**` : slotText(m))).join(' ');
+  // GIF de la bille qui rebondit jusqu'à sa case (lib/casinogif.js) ; sinon, le plateau en texte.
+  const gif = tryGif(() => plinkoGif(path, slots));
   const embed = (upto, text, color = 0x9b59b6) =>
     new EmbedBuilder()
       .setColor(color)
       .setTitle('🔴 Plinko')
-      .setDescription(`${head}\n${plinkoBoard(path, upto)}${slotLine(Boolean(text))}${text ? `\n\n${text}` : ''}`);
-  await interaction.reply({ embeds: [embed(0)], allowedMentions: { parse: [] } });
-  for (const upto of [3, 6]) {
+      .setDescription(gif ? `${head}${text ? `\n\n${text}` : '\n\nLa bille tombe…'}` : `${head}\n${plinkoBoard(path, upto)}${slotLine(Boolean(text))}${text ? `\n\n${text}` : ''}`);
+  if (gif) {
+    await interaction.reply({ embeds: [embed(0)], files: [gif.file], allowedMentions: { parse: [] } });
+    await sleep(gif.ms - 800);
+  } else {
+    await interaction.reply({ embeds: [embed(0)], allowedMentions: { parse: [] } });
+    for (const upto of [3, 6]) {
+      await sleep(900);
+      await interaction.editReply({ embeds: [embed(upto)] }).catch(() => {});
+    }
     await sleep(900);
-    await interaction.editReply({ embeds: [embed(upto)] }).catch(() => {});
   }
-  await sleep(900);
   const pocket = settleHold(guild.id, hold, win);
   const delta = win - bet;
   const text =

@@ -14,7 +14,7 @@ import {
 } from '../../lib/store.js';
 import { formatMoney } from '../../lib/shop.js';
 import { parseDuration, formatDuration } from '../../lib/time.js';
-import { levelFromXp, xpForLevel, xpDeltaForLevels, syncLevelRoles, LEVEL_COLOR, MONEY_PER_LEVEL } from '../../lib/levels.js';
+import { levelFromXp, xpForLevel, xpDeltaForLevels, syncLevelRoles, levelColor, MONEY_PER_LEVEL } from '../../lib/levels.js';
 import { sendLog, Colors } from '../../lib/logger.js';
 
 // Refuse un rôle que le bot ne pourra pas attribuer.
@@ -299,7 +299,7 @@ async function handleRewards(interaction, guildId) {
       .filter(Boolean)
       .join(' · ');
   const embed = new EmbedBuilder()
-    .setColor(LEVEL_COLOR)
+    .setColor(levelColor(interaction.guild.id))
     .setTitle('🏅 Récompenses par niveau')
     .setDescription(
       levels.length

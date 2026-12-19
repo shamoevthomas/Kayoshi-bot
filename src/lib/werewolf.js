@@ -491,7 +491,7 @@ async function finish(game, team) {
           .setColor(color)
           .setTitle(title)
           .setDescription(
-            `${roles}` + (paid.length ? `\n\n🪙 **+${formatMoney(chatGameReward('loupgarou'))}** coins pour ${paid.map((p) => `<@${p.id}>`).join(', ')}` : ''),
+            `${roles}` + (paid.length ? `\n\n🪙 **+${formatMoney(chatGameReward('loupgarou'))}** ximicoins pour ${paid.map((p) => `<@${p.id}>`).join(', ')}` : ''),
           )
           .setFooter({ text: 'Rejoue avec +lg · classement : +jeux top loupgarou' }),
       ],

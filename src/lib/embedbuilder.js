@@ -38,6 +38,7 @@ import {
   getLinkButtonUrl,
 } from './store.js';
 import { TEMPLATE_HELP, renderEmbedFor } from './greetings.js';
+import { levelCardModal } from './levelcard.js';
 import {
   buildTicketPanel,
   refreshTicketPanel,
@@ -933,6 +934,7 @@ export function embedEditorChoices(interaction) {
     if (getTicketConfig(guild.id, TICKET_KEY[1])?.motifs?.length) {
       choices.push({ name: '🎫 Ouverture de ticket — panneau et sélecteur', value: 'ticket.1' });
     }
+    choices.push({ name: '🎚️ Système de niveaux — fond, couleur et message de salaire', value: 'levels' });
   }
   const sent = Object.entries(getSentEmbeds(guild.id)).sort(([, a], [, b]) => b.ts - a.ts);
   for (const [messageId, { channelId, title }] of sent) {
@@ -1009,6 +1011,13 @@ async function loadTarget(interaction, value) {
 }
 
 export async function openEmbedEditor(interaction, value) {
+  // Système de niveaux : pas un embed à éditer, un formulaire (couleur et image de fond des cartes, lib/levelcard.js).
+  if (value.trim() === 'levels') {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+      return interaction.reply({ content: '❌ Il faut être administrateur pour changer l’apparence du système de niveaux.', ephemeral: true });
+    }
+    return interaction.showModal(levelCardModal(interaction.guild.id));
+  }
   let loaded;
   try {
     loaded = await loadTarget(interaction, value.trim());

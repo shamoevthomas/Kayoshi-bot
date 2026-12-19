@@ -10,6 +10,8 @@ import { handleGuessFlagInteraction } from '../lib/guessflag.js';
 import { handleWouldYouRatherInteraction } from '../lib/wouldyourather.js';
 import { handleFamilyInteraction } from '../lib/family.js';
 import { openShop, handleShopInteraction } from '../lib/shop.js';
+import { handleLevelCardForm } from '../lib/levels.js';
+import { LEVEL_CARD_MODAL } from '../lib/levelcard.js';
 import { handleConfessionInteraction } from '../lib/confessions.js';
 import { handleQuoteInteraction } from '../lib/quote.js';
 import { HELP_MENU_ID, handleHelpInteraction } from '../lib/help.js';
@@ -73,6 +75,7 @@ export default {
         if (cid.startsWith('lg:')) return void (await handleWerewolfInteraction(interaction));
         if (cid.startsWith('cfgp:')) return void (await handleConfigPanel(interaction));
         if (cid.startsWith('sport:')) return void (await handleSportInteraction(interaction));
+        if (cid === LEVEL_CARD_MODAL) return void (await handleLevelCardForm(interaction));
         if (cid === 'shop_open') return void (await openShop(interaction));
         if (cid.startsWith('shop_')) return void (await handleShopInteraction(interaction));
       } catch (err) {

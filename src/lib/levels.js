@@ -2,11 +2,9 @@
 // - Gain automatique à chaque message, selon la longueur du message.
 // - Courbe : XP cumulée pour ATTEINDRE le niveau n = 20n² + 80n.
 import { AttachmentBuilder, EmbedBuilder } from 'discord.js';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { createCanvas } from '@napi-rs/canvas';
 import { font, fetchImage } from './fonts.js';
+import { levelBackground, levelColor, DEFAULT_LEVEL_COLOR, handleLevelCardModal, salaryMessage } from './levelcard.js';
 import {
   addXp,
   getXp,
@@ -23,26 +21,13 @@ import {
 } from './store.js';
 import { formatMoney } from './shop.js';
 
-// Image de fond de la carte de niveau (embarquée dans le projet : un lien Discord expire).
-const BG_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'levelup-bg.jpg');
-let bgImage;
-let bgLoaded = false;
-async function levelBackground() {
-  if (bgLoaded) return bgImage;
-  bgLoaded = true;
-  try {
-    bgImage = await loadImage(readFileSync(BG_PATH));
-  } catch {
-    bgImage = null;
-  }
-  return bgImage;
-}
-
 // Argent gagné pour chaque niveau franchi (dépensable dans /shop).
 export const MONEY_PER_LEVEL = 200;
 
-// Couleur des embeds du système de niveaux (annonce, /niveau, récompenses).
-export const LEVEL_COLOR = 0xffffff;
+// Couleur d'origine des embeds du système de niveaux (annonce, /niveau, récompenses) ; chaque serveur peut la changer
+// (/modifierembed → 🎚️ Système de niveaux, lib/levelcard.js : levelColor).
+export const LEVEL_COLOR = DEFAULT_LEVEL_COLOR;
+export { levelColor };
 
 // Message texte par défaut au-dessus de la carte (modifiable via /config → Niveaux).
 const DEFAULT_LEVELUP = 'bien joué {user} tu viens de passer au niveau {level} !';
@@ -119,20 +104,13 @@ export function xpDeltaForLevels(currentXp, deltaLevels) {
   return xpForLevel(target) - xpForLevel(lvl);
 }
 
-// --- Cartes en image (style Draftbot) : fond, avatar rond à gauche, trois lignes de texte ---
-// lines = [{ text, size, bold, color, y }] ; le texte trop long est resserré pour tenir dans la carte.
-async function renderCard(user, member, lines, name) {
-  const W = 620;
-  const H = 180;
-  const canvas = createCanvas(W, H);
-  const ctx = canvas.getContext('2d');
-
-  // Fond arrondi : image de fond (recadrée pour couvrir), sinon couleur sombre.
+// Fond arrondi d'une carte : image de fond du serveur (recadrée pour couvrir) sous un voile sombre, sinon couleur sombre.
+async function drawCardBackground(ctx, W, H, guildId) {
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(0, 0, W, H, 18);
   ctx.clip();
-  const bg = await levelBackground();
+  const bg = await levelBackground(guildId);
   if (bg) {
     const scale = Math.max(W / bg.width, H / bg.height);
     const dw = bg.width * scale;
@@ -149,12 +127,15 @@ async function renderCard(user, member, lines, name) {
     ctx.fillRect(0, 0, W, H);
   }
   ctx.restore();
+}
 
-  // Avatar rond à gauche.
-  const img = await fetchImage((member ?? user).displayAvatarURL({ extension: 'png', size: 128 }));
-  const size = 112;
-  const cx = 96;
-  const cy = H / 2;
+// Avatar rond, entouré d'un anneau à la couleur du système de niveaux du serveur.
+async function drawAvatar(ctx, user, member, cx, cy, size) {
+  const img = await fetchImage((member ?? user).displayAvatarURL({ extension: 'png', size: 256 }));
+  ctx.beginPath();
+  ctx.arc(cx, cy, size / 2 + 4, 0, Math.PI * 2);
+  ctx.fillStyle = colorCss(levelColor(member?.guild?.id));
+  ctx.fill();
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
@@ -165,6 +146,19 @@ async function renderCard(user, member, lines, name) {
     ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
   }
   ctx.restore();
+}
+
+const colorCss = (color) => `#${color.toString(16).padStart(6, '0')}`;
+
+// --- Cartes en image (style Draftbot) : fond, avatar rond à gauche, trois lignes de texte ---
+// lines = [{ text, size, bold, color, y }] ; le texte trop long est resserré pour tenir dans la carte.
+async function renderCard(user, member, lines, name) {
+  const W = 620;
+  const H = 180;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  await drawCardBackground(ctx, W, H, member?.guild?.id);
+  await drawAvatar(ctx, user, member, 96, H / 2, 112);
 
   // Textes (légère ombre pour rester lisibles par-dessus l'image).
   const x = 176;
@@ -195,6 +189,87 @@ export function renderLevelUpCard(user, member, level) {
     'levelup.png',
   );
 }
+
+// Carte de /niveau : avatar, pseudo, rang et niveau en haut à droite, barre d'XP du niveau en cours et XP totale,
+// sur le fond et dans la couleur du système de niveaux du serveur.
+export async function renderRankCard(user, member, { level, into, span, toNext, xp, rank }) {
+  const W = 760;
+  const H = 220;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  const guildId = member?.guild?.id;
+  const accent = colorCss(levelColor(guildId));
+  await drawCardBackground(ctx, W, H, guildId);
+  await drawAvatar(ctx, user, member, 112, H / 2, 150);
+
+  const x = 218;
+  const right = W - 36;
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = 6;
+  ctx.textBaseline = 'alphabetic';
+
+  // « RANG #3   NIVEAU 12 », de droite à gauche.
+  ctx.textAlign = 'right';
+  let cursor = right;
+  for (const [label, value, color] of [
+    ['NIVEAU', String(level), accent],
+    ['RANG', rank ? `#${rank}` : '—', '#ffffff'],
+  ]) {
+    ctx.font = font(44, { bold: true });
+    ctx.fillStyle = color;
+    ctx.fillText(value, cursor, 76);
+    cursor -= ctx.measureText(value).width + 8;
+    ctx.font = font(17, { bold: true });
+    ctx.fillStyle = '#d0d3d8';
+    ctx.fillText(label, cursor, 76);
+    cursor -= ctx.measureText(label).width + 26;
+  }
+
+  // Pseudo (resserré s'il est long), puis l'XP du niveau au-dessus de la barre.
+  ctx.textAlign = 'left';
+  ctx.font = font(32, { bold: true });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(member?.displayName ?? user.globalName ?? user.username, x, 76, Math.max(80, cursor - x));
+  ctx.font = font(20);
+  ctx.fillStyle = '#e3e5e8';
+  ctx.fillText(`@${user.username}`, x, 112, right - x - 200);
+  ctx.textAlign = 'right';
+  ctx.font = font(20, { bold: true });
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(`${formatMoney(into)} / ${formatMoney(span)} XP`, right, 112);
+  ctx.shadowBlur = 0;
+
+  // Barre d'XP.
+  const barY = 128;
+  const barH = 28;
+  const ratio = span > 0 ? Math.min(1, into / span) : 0;
+  ctx.beginPath();
+  ctx.roundRect(x, barY, right - x, barH, barH / 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fill();
+  if (ratio > 0) {
+    ctx.beginPath();
+    ctx.roundRect(x, barY, Math.max(barH, (right - x) * ratio), barH, barH / 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+  }
+
+  // Sous la barre : XP totale, et ce qu'il reste pour le niveau suivant.
+  ctx.shadowBlur = 6;
+  ctx.font = font(19);
+  ctx.fillStyle = '#e3e5e8';
+  ctx.textAlign = 'left';
+  ctx.fillText(`XP totale : ${formatMoney(xp)}`, x, 190);
+  ctx.textAlign = 'right';
+  ctx.fillText(`encore ${formatMoney(toNext)} XP pour le niveau ${level + 1}`, right, 190);
+  ctx.shadowBlur = 0;
+
+  return new AttachmentBuilder(await canvas.encode('png'), { name: 'niveau.png' });
+}
+
+// Formulaire « 🎚️ Système de niveaux » de /modifierembed envoyé : aperçu avec une annonce du prochain niveau du membre.
+export const handleLevelCardForm = (interaction) =>
+  handleLevelCardModal(interaction, (i) => renderLevelUpCard(i.user, i.member, levelFromXp(getXp(i.guild.id, i.user.id)) + 1));
 
 // Rôle(s)-récompense obtenu(s) en passant un palier : nom du rôle dans sa couleur.
 function renderRoleRewardCard(user, member, roles) {
@@ -354,7 +429,7 @@ async function levelChannel(message) {
 
 // Embed (texte + carte en image) envoyé dans le salon des annonces de niveau.
 async function sendCard(channel, text, card, ping = null) {
-  const embed = new EmbedBuilder().setColor(LEVEL_COLOR).setDescription(text);
+  const embed = new EmbedBuilder().setColor(levelColor(channel.guild?.id)).setDescription(text);
   if (card) embed.setImage(`attachment://${card.name}`);
   await channel.send({
     content: ping ? `<@${ping}>` : undefined,
@@ -383,5 +458,11 @@ async function announceRoleRewards(channel, message, roles) {
 // Argent d'un palier (/xp recompense … argent).
 async function announceSalary(channel, message, amount) {
   const card = await renderSalaryCard(message.author, message.member, amount).catch(() => null);
-  await sendCard(channel, `💸 Voici ton salaire ${message.author} : 💰 **+${formatMoney(amount)}**`, card);
+  // Message modifiable (/modifierembed → 🎚️ Système de niveaux) : {user}, {username}, {montant}, {server}.
+  const text = salaryMessage(message.guild.id)
+    .replaceAll('{user}', `${message.author}`)
+    .replaceAll('{username}', message.author.username)
+    .replaceAll('{montant}', formatMoney(amount))
+    .replaceAll('{server}', message.guild.name);
+  await sendCard(channel, text, card);
 }

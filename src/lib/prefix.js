@@ -121,17 +121,17 @@ const MONEY = [
     name: 'balance',
     aliases: ['bal', 'solde', 'money'],
     usage: '.balance [@user]',
-    short: 'Affiche les coins du membre mentionné ou de l’auteur du message',
+    short: 'Affiche les ximicoins du membre mentionné ou de l’auteur du message',
     details: 'Poche (peut être volée), banque et livret A (à l’abri), réputation, anti-vol, et le temps avant tes prochaines commandes.',
     run: async (m, a) => showBalance(ctx(m, { membre: (await memberArg(m, a[0])) ?? undefined })),
   },
-  { name: 'daily', usage: '.daily', short: 'Donne une grosse somme de coins chaque jour', details: 'Une fois toutes les 24 h : 🪙 100, +10 par jour de série (jusqu’à 200).', run: (m) => daily(ctx(m)) },
+  { name: 'daily', usage: '.daily', short: 'Donne une grosse somme de ximicoins chaque jour', details: 'Une fois toutes les 24 h : 🪙 100, +10 par jour de série (jusqu’à 200).', run: (m) => daily(ctx(m)) },
   {
     name: 'dep',
     aliases: ['deposit', 'deposer'],
     usage: '.dep <amount/all>',
     short: 'Dépose votre argent en banque',
-    details: `Met tes coins à la banque, à l’abri des vols. Tu gardes toujours au moins 🪙 ${KEEP_IN_POCKET} en poche (\`all\` = tout sauf ça).`,
+    details: `Met tes ximicoins à la banque, à l’abri des vols. Tu gardes toujours au moins 🪙 ${KEEP_IN_POCKET} en poche (\`all\` = tout sauf ça).`,
     run: (m, a) => moveMoney(ctx(m, { montant: a[0] ?? 'tout' }), true),
   },
   { name: 'gift', usage: '.gift', short: 'Génère trois cartes, choisissez la bonne !', details: `Trois cartes : un gros lot, un petit lot et une carte vide. Toutes les ${hours(COOLDOWNS.gift)}.`, run: (m) => gift(ctx(m)) },
@@ -154,7 +154,7 @@ const MONEY = [
     aliases: ['give', 'donner'],
     usage: '.pay <user> <amount/all>',
     short: 'Envoie de l’argent à un autre joueur',
-    details: 'Donne des coins de ta poche à un membre.',
+    details: 'Donne des ximicoins de ta poche à un membre.',
     run: async (m, a) => pay(ctx(m, { membre: (await memberArg(m, a[0])) ?? undefined, montant: a[1] })),
   },
   {
@@ -187,16 +187,16 @@ const MONEY = [
     aliases: ['boutique'],
     usage: '.shop',
     short: 'Boutique : bâtiments, anti-rob et wagon',
-    details: 'Des bâtiments qui rapportent des coins toutes les 2 h (plus il est cher, plus il rapporte), l’anti-rob (3 h de protection contre les vols) et le wagon (débloque `.mine` et `.wagon`). Achat avec le menu, ou `.buy <objet>`.',
+    details: 'Des bâtiments qui rapportent des ximicoins toutes les 2 h (plus il est cher, plus il rapporte), l’anti-rob (3 h de protection contre les vols) et le wagon (débloque `.mine` et `.wagon`). Achat avec le menu, ou `.buy <objet>`.',
     run: (m) => shop(ctx(m)),
   },
   { name: 'buy', aliases: ['acheter'], usage: '.buy <objet>', short: 'Acheter un objet de la boutique', details: 'Ex : `.buy bar`, `.buy cinema`, `.buy anti-rob`, `.buy wagon`.', run: (m, a) => buy(ctx(m, { objet: a.join(' ') })) },
-  { name: 'slut', usage: '.slut', short: 'Fais gagner une somme de coins', details: `Une soirée à risque : souvent un gros gain, parfois une perte. Toutes les ${hours(COOLDOWNS.slut)}.`, run: (m) => slut(ctx(m)) },
+  { name: 'slut', usage: '.slut', short: 'Fais gagner une somme de ximicoins', details: `Une soirée à risque : souvent un gros gain, parfois une perte. Toutes les ${hours(COOLDOWNS.slut)}.`, run: (m) => slut(ctx(m)) },
   {
     name: 'trade',
     usage: '.trade <@user> <amount> [objet]',
     short: 'Achète un objet à un membre',
-    details: 'Propose un prix pour un objet (Nitro, compte, objet de jeu…). Le vendeur accepte avec un bouton, les coins passent de ta poche à la sienne, et l’échange est noté dans les logs.',
+    details: 'Propose un prix pour un objet (Nitro, compte, objet de jeu…). Le vendeur accepte avec un bouton, les ximicoins passent de ta poche à la sienne, et l’échange est noté dans les logs.',
     run: async (m, a) => trade(ctx(m, { membre: (await memberArg(m, a[0])) ?? undefined, montant: a[1], objet: a.slice(2).join(' ') })),
   },
   {
@@ -204,11 +204,11 @@ const MONEY = [
     aliases: ['withdraw', 'retirer'],
     usage: '.with <amount/all>',
     short: 'Retire de l’argent de votre banque',
-    details: 'Reprend des coins de la banque dans ta poche.',
+    details: 'Reprend des ximicoins de la banque dans ta poche.',
     run: (m, a) => moveMoney(ctx(m, { montant: a[0] ?? 'tout' }), false),
   },
   { name: 'wagon', usage: '.wagon', short: 'Revends les minerais de ton wagon', details: 'Montre les minerais trouvés avec `.mine` et leur valeur, avec un bouton pour tout vendre. Il faut un wagon (`.shop`).', run: (m) => wagon(ctx(m)) },
-  { name: 'work', usage: '.work', short: 'Fais gagner une somme de coins', details: `Un petit boulot, toujours payé. Toutes les ${hours(COOLDOWNS.work)}.`, run: (m) => work(ctx(m)) },
+  { name: 'work', usage: '.work', short: 'Fais gagner une somme de ximicoins', details: `Un petit boulot, toujours payé. Toutes les ${hours(COOLDOWNS.work)}.`, run: (m) => work(ctx(m)) },
   {
     name: 'antivol',
     aliases: ['antirob'],
@@ -380,7 +380,7 @@ function helpEmbed() {
     .setColor(0xf1c40f)
     .setTitle('🪙 • Casino')
     .setDescription(`Utilisez \`.help [commande]\` pour plus de détails\n\n${[...MONEY].sort((a, b) => a.name.localeCompare(b.name)).map(line).join('\n')}\n\n**🎲 Jeux** _(mise : \`500\`, \`2k\`, \`all\`…)_\n${GAMES.map(line).join('\n')}`)
-    .setFooter({ text: 'Coins du casino, séparés de l’argent des niveaux · /duel · classements : /top coins' });
+    .setFooter({ text: 'Ximicoins du casino, séparés de l’argent des niveaux · /duel · classements : /top coins' });
 }
 
 function commandHelp(c) {

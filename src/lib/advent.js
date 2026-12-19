@@ -88,7 +88,7 @@ export async function handleAdventCommand(message, now = Date.now()) {
       const opening = parisMidnight(month === 12 ? year + 1 : year, 12, 1);
       embed.setDescription(
         `Le calendrier ouvre le **1er décembre** (<t:${Math.floor(opening / 1000)}:R>) : une case à ouvrir chaque jour jusqu’au 24 avec \`+avent\`.\n` +
-          `🎁 Coins, argent, boosters d’XP… et un **gros bonus le 24** pour ceux qui n’ont raté aucune case !`,
+          `🎁 Ximicoins, argent, boosters d’XP… et un **gros bonus le 24** pour ceux qui n’ont raté aucune case !`,
       );
     }
     await reply({ embeds: [embed] });

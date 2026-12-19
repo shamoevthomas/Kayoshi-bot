@@ -63,13 +63,13 @@ export async function showBalance(interaction) {
     `👛 **Poche :** 🪙 ${formatMoney(pocket)}  _(peut être volée)_`,
     `🏦 **Banque :** 🪙 ${formatMoney(bank)}  _(à l’abri)_`,
     `📘 **Livret A :** 🪙 ${formatMoney(livret)}  _(à l’abri, rapporte des intérêts)_`,
-    `💎 **Total :** 🪙 ${formatMoney(pocket + bank + livret)} coins`,
+    `💎 **Total :** 🪙 ${formatMoney(pocket + bank + livret)} ximicoins`,
   ];
   const stocks = getStocksValue(guild.id, user.id);
   if (stocks) lines.push(`📈 **Actions :** 🪙 ${formatMoney(stocks)}  _(au cours actuel, \`.bourse\`)_`);
   lines.push(
     '',
-    `💰 **Argent des niveaux :** ${formatMoney(getMoney(guild.id, user.id))}  _(séparé des coins, pour \`/shop\`)_`,
+    `💰 **Argent des niveaux :** ${formatMoney(getMoney(guild.id, user.id))}  _(séparé des ximicoins, pour \`/shop\`)_`,
     `⭐ **Réputation :** ${getRep(guild.id, user.id)} · 👥 **Team :** ${teamOf(guild.id, user.id)?.name ?? 'aucune'}`,
     `🛡️ **Anti-rob :** ${shield ? `actif, fin ${ts(shield)}` : 'aucun'}`,
   );
@@ -93,9 +93,9 @@ export async function showBalance(interaction) {
   }
   const embed = new EmbedBuilder()
     .setColor(0x2ecc71)
-    .setAuthor({ name: `Coins de ${user.displayName ?? user.username}`, iconURL: user.displayAvatarURL() })
+    .setAuthor({ name: `Ximicoins de ${user.displayName ?? user.username}`, iconURL: user.displayAvatarURL() })
     .setDescription(lines.join('\n'))
-    .setFooter({ text: 'Mets tes coins à l’abri : .dep ou .livret · classements : /top coins, /top poche' });
+    .setFooter({ text: 'Mets tes ximicoins à l’abri : .dep ou .livret · classements : /top coins, /top poche' });
   return interaction.reply({ embeds: [embed], allowedMentions: { parse: [] } });
 }
 
@@ -206,8 +206,8 @@ export async function pay(interaction) {
   const { guild, user } = interaction;
   const target = interaction.options.getMember('membre');
   if (!target) return interaction.reply({ content: '❌ Mentionne le membre à payer : `.pay @membre 500`.', ephemeral: true });
-  if (target.user.bot) return interaction.reply({ content: '❌ On ne peut pas donner de coins à un bot.', ephemeral: true });
-  if (target.id === user.id) return interaction.reply({ content: '❌ Tu ne peux pas te donner des coins à toi-même.', ephemeral: true });
+  if (target.user.bot) return interaction.reply({ content: '❌ On ne peut pas donner de ximicoins à un bot.', ephemeral: true });
+  if (target.id === user.id) return interaction.reply({ content: '❌ Tu ne peux pas te donner des ximicoins à toi-même.', ephemeral: true });
   const pocket = getCoins(guild.id, user.id);
   const amount = parseAmount(interaction.options.getString('montant'), pocket);
   if (!amount || amount <= 0) return interaction.reply({ content: '❌ Indique un montant : `.pay @membre 500` (ou `all`).', ephemeral: true });

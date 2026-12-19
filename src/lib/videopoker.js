@@ -106,12 +106,19 @@ async function view(game) {
   }
   lines.push(`-# Gains : ${HANDS.slice().reverse().map((h) => `${h.name.replace(' ou mieux', '+')} ×${h.pays}`).join(' · ')}`);
 
-  const image = await renderPoker(game.cards, game.done ? new Set() : game.held, game.done ? (game.result?.name ?? 'Rien') : (current?.name ?? 'Rien pour l’instant'));
+  // GIF des cartes nouvelles (distribution, puis celles remplacées) ; choisir les cartes à garder : image fixe.
+  const image = await renderPoker(
+    game.cards,
+    game.done ? new Set() : game.held,
+    game.done ? (game.result?.name ?? 'Rien') : (current?.name ?? 'Rien pour l’instant'),
+    game.shownCards ?? null,
+  );
+  game.shownCards = game.cards.map(cardText);
   const embed = new EmbedBuilder()
     .setColor(color)
     .setTitle('🃏 Poker')
     .setDescription(lines.join('\n'))
-    .setImage('attachment://poker.png')
+    .setImage(`attachment://${image.name}`)
     .setFooter({ text: game.done ? `${game.name} · Poche : ${formatMoney(game.pocket)}` : `${game.name} · Tu as 60 secondes pour jouer` });
 
   const components = game.done

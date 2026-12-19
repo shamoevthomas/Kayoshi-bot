@@ -5,7 +5,7 @@ import { TABS, topMessage } from '../../lib/leaderboards.js';
 export default {
   data: new SlashCommandBuilder()
     .setName('top')
-    .setDescription('Classements : niveaux, argent, coins, poche, teams, réputation, messages, vocal, invitations, quiz.')
+    .setDescription('Classements : niveaux, argent, ximicoins, poche, teams, réputation, messages, vocal, invitations…')
     .addStringOption((o) =>
       o
         .setName('classement')

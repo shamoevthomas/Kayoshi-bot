@@ -33,7 +33,7 @@ export const TABS = {
     rows: (g) => getMoneyLeaderboard(g).map((r) => ({ userId: r.userId, text: `💰 **${formatMoney(r.money)}**` })),
   },
   coins: {
-    label: 'Coins',
+    label: 'Ximicoins',
     emoji: '🪙',
     color: 0xf1c40f,
     note: 'casino : poche + banque + livret',
@@ -44,7 +44,7 @@ export const TABS = {
     label: 'Poche',
     emoji: '👛',
     color: 0xe67e22,
-    note: 'coins qu’on peut voler',
+    note: 'ximicoins qu’on peut voler',
     rows: (g) => getCoinsLeaderboard(g).map((r) => ({ userId: r.userId, text: `👛 **${formatMoney(r.coins)}**` })),
   },
   teams: {

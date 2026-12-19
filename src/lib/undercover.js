@@ -263,7 +263,7 @@ async function finish(game, winner) {
     .setTitle(winner === 'civil' ? '😇 Les civils gagnent !' : '🕵️ Les undercovers gagnent !')
     .setDescription(
       `Mot des civils : **${game.words.civil}** · mot des undercovers : **${game.words.undercover}**\n\n${roles}` +
-        (paid.length ? `\n\n🪙 **+${formatMoney(chatGameReward('undercover'))}** coins pour ${paid.map((p) => `<@${p.id}>`).join(', ')}` : ''),
+        (paid.length ? `\n\n🪙 **+${formatMoney(chatGameReward('undercover'))}** ximicoins pour ${paid.map((p) => `<@${p.id}>`).join(', ')}` : ''),
     )
     .setFooter({ text: 'Rejoue avec +undercover · classement : +jeux top undercover' });
   await game.channel.send({ embeds: [embed], ...quiet }).catch(() => {});

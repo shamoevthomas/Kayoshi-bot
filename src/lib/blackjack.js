@@ -119,15 +119,19 @@ async function view(game) {
     shown && isBlackjack(cards) ? ['BLACKJACK', '#ca8a04'] : total > 21 ? ['BUST', '#dc2626'] : [String(total), null];
   const [pTag, pColor] = tag(game.player, p, !game.doubled);
   const [dTag, dColor] = tag(dealerCards, d, game.done);
+  // GIF des cartes qui arrivent depuis ce qui était déjà montré (lib/cards.js) ; rien de nouveau : image fixe.
+  const dealerShown = game.done ? game.dealer : [game.dealer[0], game.dealer[1]];
   const image = await renderBlackjack(
     { label: 'Joueur', cards: game.player, tag: pTag, tagColor: pColor },
-    { label: 'Croupier', cards: game.done ? game.dealer : [game.dealer[0], game.dealer[1]], hiddenFrom: game.done ? Infinity : 1, tag: dTag, tagColor: dColor },
+    { label: 'Croupier', cards: dealerShown, hiddenFrom: game.done ? Infinity : 1, tag: dTag, tagColor: dColor },
+    game.shown ?? null,
   );
+  game.shown = { player: game.player.length, dealer: dealerShown.length, hidden: !game.done };
   const embed = new EmbedBuilder()
     .setColor(color)
     .setTitle('🃏 Blackjack')
     .setDescription(lines.join('\n'))
-    .setImage('attachment://blackjack.png')
+    .setImage(`attachment://${image.name}`)
     .setFooter({ text: game.done ? `${game.name} · Poche : ${formatMoney(game.pocket)}` : `${game.name} · Tu as 60 secondes pour jouer` });
 
   let components;

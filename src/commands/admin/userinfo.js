@@ -42,7 +42,7 @@ const ts = (ms, style) => `<t:${Math.floor(ms / 1000)}:${style}>`;
 export default {
   data: new SlashCommandBuilder()
     .setName('userinfo')
-    .setDescription('Fiche d’un membre : niveau, argent, coins, famille, activité, sanctions…')
+    .setDescription('Fiche d’un membre : niveau, argent, ximicoins, famille, activité, sanctions…')
     .addUserOption((o) => o.setName('membre').setDescription('Le membre (vide = toi)'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .setDMPermission(false),
@@ -124,7 +124,7 @@ export default {
         },
         { name: '💰 Argent (niveaux)', value: `**${formatMoney(getMoney(guild.id, id))}**${rankText(getMoneyLeaderboard(guild.id), id)}`, inline: true },
         {
-          name: '🪙 Coins (casino)',
+          name: '🪙 Ximicoins (casino)',
           value:
             `Poche **${formatMoney(pocket)}** · banque **${formatMoney(bank)}** · livret **${formatMoney(livret)}**\n` +
             `Total **${formatMoney(pocket + bank + livret)}**${rankText(getFortuneLeaderboard(guild.id), id)}` +
